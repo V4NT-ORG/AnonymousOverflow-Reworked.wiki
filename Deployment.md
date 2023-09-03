@@ -22,7 +22,7 @@ Follow the documentation here: https://codeberg.org/aryak/-/packages/container/a
 ## Clone the repo
 
 1. Find a directory to put AnonymousOverflow's source code. 
-2. Clone the repo with `git clone https://github.com/httpjamesm/AnonymousOverflow`.
+2. Clone the repo with `git clone https://github.com/WhateverItWorks/AnonymousOverflow-Reworked`.
 
 # Setup Compose
 
@@ -53,18 +53,47 @@ In this file, put the following:
 
 ```nginx
 server {
-        listen 443 ssl;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
 
-        server_name domain;
+    server_name changethis;
 
-        ssl_certificate /etc/ssl/cert.pem;
-        ssl_certificate_key /etc/ssl/key.pem;
+    add_header strict_sni on;
+    add_header strict_sni_header on;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Content-Security-Policy upgrade-insecure-requests;
+    add_header X-XSS-Protection "1; mode=block";
+    add_header X-Content-Type-Options nosniff;
+    add_header X-Frame-Options "DENY";
+    add_header Clear-Site-Data "cookies";
+    add_header Referrer-Policy "no-referrer";
+    add_header Permissions-Policy "interest-cohort=(),accelerometer=(),ambient-light-sensor=(),autoplay=(),camera=(),encrypted-media=(),focus-without-user-activation=(),geolocation=(),gyroscope=(),magnetometer=(),microphone=(),midi=(),payment=(),picture-in-picture=(),speaker=(),sync-xhr=(),usb=(),vr=()";
+    resolver 1.1.1.1;
+
+    ssl_certificate /etc/letsencrypt/live/changethis/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/changethis/privkey.pem;
+    ssl_trusted_certificate /etc/letsencrypt/live/changethis/chain.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    ssl_stapling on;
+    ssl_stapling_verify on;
+
+    access_log /dev/null;
+    error_log /dev/null;
 
         location / {
                 proxy_set_header X-Forwarded-For $remote_addr;
-                proxy_pass http://host:port;
+                proxy_pass http://localhost:8088;
         }
 
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name changethis;
+    return 301 https://changethis$request_uri;
 }
 ```
 
